@@ -1033,27 +1033,10 @@ select option { background: var(--bg2); }
         <div>
           <label class="field-label" style="margin-bottom:4px;display:block;">O que entra direto nos meus Processos</label>
           <div style="font-size:11.5px;color:var(--text3);margin-bottom:12px;">O que ficar de fora vai para "Para Considerar" na Home — nada some, você decide depois.</div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">🇧🇷 Brasil</span>
-              <select id="vc-br" style="flex:1;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);cursor:pointer;"><option value="otimas">Só as ótimas oportunidades</option><option value="valer">As ótimas e as que podem valer</option><option value="todas">Todas — eu escolho uma a uma</option></select>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">🇪🇸 Espanha / 🇵🇹 Portugal</span>
-              <select id="vc-espt" style="flex:1;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);cursor:pointer;"><option value="otimas">Só as ótimas oportunidades</option><option value="valer">As ótimas e as que podem valer</option><option value="todas">Todas — eu escolho uma a uma</option></select>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">🇩🇪 Alemanha</span>
-              <select id="vc-de" style="flex:1;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);cursor:pointer;"><option value="otimas">Só as ótimas oportunidades</option><option value="valer">As ótimas e as que podem valer</option><option value="todas">Todas — eu escolho uma a uma</option></select>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">🌐 Remoto</span>
-              <select id="vc-remoto" style="flex:1;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);cursor:pointer;"><option value="otimas">Só as ótimas oportunidades</option><option value="valer">As ótimas e as que podem valer</option><option value="todas">Todas — eu escolho uma a uma</option></select>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">🇺🇸 EUA</span>
-              <select id="vc-us" style="flex:1;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);cursor:pointer;"><option value="otimas">Só as ótimas oportunidades</option><option value="valer">As ótimas e as que podem valer</option><option value="todas">Todas — eu escolho uma a uma</option></select>
-            </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label for="vc-nota" style="font-size:13.5px;color:var(--text2);width:190px;flex-shrink:0;">Nota mínima da vaga</label>
+            <input type="number" id="vc-nota" min="46" max="100" step="1" inputmode="numeric" value="70" style="width:90px;font-size:13.5px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--font);">
+            <span style="font-size:12.5px;color:var(--text3);">de 46 a 100 · vale para todas as regiões</span>
           </div>
           <div style="margin-top:14px;">
             <button type="button" onclick="_toggleAjusteFino()" style="background:none;border:none;cursor:pointer;font-size:12.5px;color:var(--action);font-family:var(--font);font-weight:600;padding:0;display:flex;align-items:center;gap:6px;"><span id="ajuste-fino-chev" style="display:inline-block;transition:transform .2s;">▸</span> Ajuste fino — o que cada termo significa</button>
@@ -4457,8 +4440,13 @@ function _criterioLabel(num){return num>=_PONTOS_TERMOS.otima?'otimas':num>=_PON
 function _criterioNum(label){return label==='otimas'?_PONTOS_TERMOS.otima:label==='valer'?_PONTOS_TERMOS.valer:0;}
 // Seletor humano de Critério por região (Perfil › O que busco) — deriva do número salvo
 const _CRITERIO_DEFAULTS={br:70,espt:55,de:50,remoto:60,us:65};
-function _setCriterioUI(smr){Object.keys(_CRITERIO_DEFAULTS).forEach(k=>{const num=(smr&&smr[k]!=null)?smr[k]:_CRITERIO_DEFAULTS[k];const sel=document.getElementById(`vc-${k}`);if(sel)sel.value=_criterioLabel(num);});}
-function _lerCriterioUI(){const smr={};Object.keys(_CRITERIO_DEFAULTS).forEach(k=>{const sel=document.getElementById(`vc-${k}`);smr[k]=sel?_criterioNum(sel.value):_CRITERIO_DEFAULTS[k];});return smr;}
+// Uma nota só, para todas as regiões (pedido de Marcos, 08/dez). O dado continua guardado
+// por região — o Worker e a varredura não mudam —, mas a tela grava o mesmo número em todas.
+// Antes eram três degraus (75/55/0): 70 era impossível de escolher, e salvar o Perfil
+// devolvia qualquer número intermediário ao degrau de baixo.
+function _notaMinimaValida(n){n=parseInt(n,10);if(isNaN(n))return null;return Math.min(100,Math.max(CRITERIO_MINIMO_VIAVEL,n));}
+function _setCriterioUI(smr){const el=document.getElementById('vc-nota');if(!el)return;const v=(smr&&smr.br!=null)?smr.br:_CRITERIO_DEFAULTS.br;el.value=_notaMinimaValida(v)??_CRITERIO_DEFAULTS.br;}
+function _lerCriterioUI(){const el=document.getElementById('vc-nota');let n=el?_notaMinimaValida(el.value):null;if(n==null){const atual=_configVarredura&&_configVarredura.score_minimo_por_regiao;n=_notaMinimaValida(atual&&atual.br)??_CRITERIO_DEFAULTS.br;}if(el)el.value=n;const smr={};Object.keys(_CRITERIO_DEFAULTS).forEach(k=>{smr[k]=n;});return smr;}
 function _setAjusteFinoUI(){const o=document.getElementById('pt-otima'),ov=document.getElementById('pt-otima-v'),v=document.getElementById('pt-valer'),vv=document.getElementById('pt-valer-v');if(o)o.value=_PONTOS_TERMOS.otima;if(ov)ov.textContent=_PONTOS_TERMOS.otima;if(v)v.value=_PONTOS_TERMOS.valer;if(vv)vv.textContent=_PONTOS_TERMOS.valer;}
 function _toggleAjusteFino(){const box=document.getElementById('ajuste-fino-box'),chev=document.getElementById('ajuste-fino-chev');if(!box)return;const open=box.style.display!=='none';box.style.display=open?'none':'block';if(chev)chev.style.transform=open?'':'rotate(90deg)';}
 function _onAjusteFino(){let o=parseInt(document.getElementById('pt-otima').value);let v=parseInt(document.getElementById('pt-valer').value);if(v>=o){v=o-5;document.getElementById('pt-valer').value=v;}document.getElementById('pt-otima-v').textContent=o;document.getElementById('pt-valer-v').textContent=v;_setPontosTermos(o,v);}
@@ -4976,7 +4964,7 @@ function _sofiaPreencherPerfil(j,transcricao){
     if(j.salario_minimo){const el=document.getElementById('perfil-salario-minimo');if(el&&!el.value)el.value=parseInt(j.salario_minimo)||'';}
     const paises=(j.paises||[]).map(s=>s.toLowerCase());
     ['br','es','pt','de','eua','remoto'].forEach(k=>{const el=document.getElementById('perfil-pais-'+k);if(el)el.checked=paises.includes(k);});
-    if(j.score_min){['br','espt','de','remoto','us'].forEach(k=>{const sel=document.getElementById('vc-'+k);if(sel)sel.value=_criterioLabel(j.score_min);});}
+    if(j.score_min){const el=document.getElementById('vc-nota');const n=_notaMinimaValida(j.score_min);if(el&&n!=null)el.value=n;}
     if(j.idioma_interface){const el=document.getElementById('perfil-idioma');if(el)el.value=j.idioma_interface;}
     if(j.linkedin_url){const el=document.getElementById('perfil-linkedin-url');if(el&&!el.value)el.value=j.linkedin_url;}
     const cvEl=document.getElementById('perfil-cv-texto');
@@ -5699,7 +5687,12 @@ async function salvarPerfil(){
     // dia. Foi assim que Espanha e Alemanha continuaram sendo varridas depois de ele as ter
     // desmarcado: ele desmarcava numa tela e o app, na mesma função, regravava o contrário.
     // O Worker faz merge — campo que não vem aqui não é tocado lá.
-    await fetch(WORKER_URL+'/api/config-varredura',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score_minimo_por_regiao:smr})});
+    const _resCfg=await fetch(WORKER_URL+'/api/config-varredura',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score_minimo_por_regiao:smr})});
+    if(!_resCfg.ok) throw new Error('config-varredura '+_resCfg.status);
+    // A nota nova vale já, nesta tela aberta — antes só valia depois de voltar ao Início,
+    // e quem salvava e olhava os Processos via tudo igual.
+    _configVarredura={...(_configVarredura||{}),score_minimo_por_regiao:{...smr}};
+    try{ _reavaliarTriagem(); }catch(e){ console.warn('_reavaliarTriagem',e); }
     const ok=document.getElementById('perfil-save-ok');
     if(ok){ok.style.display='block';setTimeout(()=>ok.style.display='none',3000);}
     showToast('✅ Perfil salvo');
@@ -7595,7 +7588,7 @@ function _reavaliarTriagem(){
     // Mesma régua na direção contrária, para os cards que já estavam pontuados
     // quando a simetria não existia: reprovado pelo Critério não fica ocupando
     // o Kanban. Só os que a busca automática pôs lá e Marcos nunca tocou.
-    else if(!_temTrabalhoReal(v)&&nota<_criterioParaVaga(v)){
+    else if(v.status==='lead'&&!_temTrabalhoReal(v)&&nota<_criterioParaVaga(v)){
       setStatus(v,'triagem',{skipConfirm:true,texto:`Abaixo do Critério da região (${nota}/100) — foi para Para Considerar`});
       mudou=true;
     }
